@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Julien Fourneau · Game Portfolio</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Retro game fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #050612;
+      --bg-alt: #11152a;
+      --accent: #4ade80;
+      --accent-soft: rgba(74, 222, 128, 0.15);
+      --accent-2: #22d3ee;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --danger: #f97373;
+      --radius-lg: 18px;
+      --transition-fast: 0.18s ease-out;
+      --shadow-glow: 0 0 25px rgba(34, 211, 238, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top left, #1d1b3f 0, transparent 55%),
+        radial-gradient(circle at bottom right, #042f2e 0, transparent 60%),
+        var(--bg);
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+      overflow-x: hidden;   /* on garde le fond propre */
+      overflow-y: auto;     /* permet de scroller si le contenu est trop grand */
+    }
+
+    /* BACKGROUND PAC-MAN PIXEL ART */
+    .pacman-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.45;
+      background: #000010;
+    }
+
+    #pacman-canvas {
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+
+    .crt {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.18;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.2) 0px,
+        rgba(255, 255, 255, 0.2) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      mix-blend-mode: soft-light;
+      z-index: 3;
+    }
+
+    .wrapper {
+      width: 100%;
+      max-width: 1100px;
+      border-radius: 28px;
+      background: radial-gradient(circle at top, #111827 0, #020617 55%);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow:
+        0 30px 80px rgba(15, 23, 42, 0.8),
+        0 0 45px rgba(34, 211, 238, 0.25);
+      padding: 20px;
+      position: relative;
+      overflow: hidden; /* la carte photo reste dans le cadre */
+      z-index: 2;
+    }
+
+    .wrapper::before {
+      content: "";
+      position: absolute;
+      inset: -200px;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(34, 211, 238, 0.18), transparent 60%),
+        radial-gradient(circle at 90% 100%, rgba(74, 222, 128, 0.2), transparent 60%);
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    .content {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* BIG PROFILE PHOTO – ALWAYS VISIBLE & DRAGGABLE */
+    .profile-photo-card {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 170px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0.8));
+      border: 1px solid rgba(148, 163, 184, 0.65);
+      box-shadow:
+        0 18px 40px rgba(15, 23, 42, 0.9),
+        0 0 30px rgba(34, 211, 238, 0.25);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      z-index: 4;
+      cursor: grab;
+      user-select: none;
+      transition: box-shadow 0.2s ease-out, transform 0.2s ease-out;
+    }
+
+    .profile-photo-card.dragging {
+      cursor: grabbing;
+      box-shadow:
+        0 22px 50px rgba(15, 23, 42, 1),
+        0 0 40px rgba(34, 211, 238, 0.4);
+      transform: scale(1.02);
+    }
+
+    .profile-photo-card img {
+      width: 100%;
+      height: 180px;
+      border-radius: 14px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .profile-photo-name {
+      font-family: "Press Start 2P", system-ui;
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .profile-photo-role {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      .profile-photo-card {
+        position: static;
+        width: 140px;
+        margin: 0 0 10px auto;
+      }
+      .profile-photo-card img {
+        height: 150px;
+      }
+    }
+
+    /* HEADER */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      gap: 18px;
+      padding-right: 190px; /* laisse de la place à la photo */
+    }
+
+    @media (max-width: 900px) {
+      .header {
+        padding-right: 0;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 30% 20%, #22d3ee, #22c55e);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Press Start 2P", system-ui;
+      font-size: 14px;
+      color: #020617;
+      box-shadow: var(--shadow-glow);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-title {
+      font-family: "Press Start 2P", system-ui;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .brand-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      background: linear-gradient(to right, rgba(34, 211, 238, 0.12), rgba(74, 222, 128, 0.12));
+      color: var(--accent-2);
+      font-size: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 12px rgba(74, 222, 128, 0.8);
+    }
+
+    /* LAYOUT */
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+      .wrapper {
+        padding: 16px;
+      }
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* LEFT PANEL – GAME MENU */
+    .left-panel {
+      border-radius: var(--radius-lg);
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.6));
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      padding: 14px 14px 16px;
+      box-shadow: 0 16px 45px rgba(15, 23, 42, 0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .left-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      padding-inline: 2px;
+    }
+
+    .left-header-title {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .left-header-title span {
+      width: 7px;
+      height: 7px;
+      border-radius: 2px;
+      background: var(--accent-2);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.8);
+    }
+
+    .left-header-page {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 620px) {
+      .game-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .game-card {
+      position: relative;
+      border-radius: 16px;
+      padding: 12px 11px;
+      background: radial-gradient(circle at top, rgba(34, 211, 238, 0.18), rgba(15, 23, 42, 0.9));
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      cursor: pointer;
+      overflow: hidden;
+      transition:
+        transform var(--transition-fast),
+        box-shadow var(--transition-fast),
+        border-color var(--transition-fast),
+        background 0.2s ease-out;
+    }
+
+    .game-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(130deg, rgba(34, 211, 238, 0.2), transparent 40%),
+        radial-gradient(circle at 120% 0%, rgba(74, 222, 128, 0.22), transparent 40%);
+      opacity: 0;
+      transition: opacity 0.25s ease-out;
+    }
+
+    .game-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.9), var(--shadow-glow);
+      border-color: rgba(34, 211, 238, 0.9);
+    }
+
+    .game-card:hover::before {
+      opacity: 1;
+    }
+
+    .game-card.active {
+      box-shadow: 0 18px 52px rgba(15, 23, 42, 0.95), var(--shadow-glow);
+      border-color: var(--accent);
+      background: radial-gradient(circle at top, rgba(74, 222, 128, 0.18), rgba(15, 23, 42, 0.95));
+    }
+
+    .game-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .game-name {
+      font-family: "Press Start 2P", system-ui;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-shadow: 0 0 10px rgba(15, 23, 42, 0.9);
+    }
+
+    .game-tag {
+      font-size: 10px;
+      padding: 4px 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      color: var(--muted);
+    }
+
+    .game-desc {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+      margin-bottom: 10px;
+    }
+
+    .game-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .game-meta-left {
+      display: flex;
+      gap: 8px;
+    }
+
+    .meta-pill {
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+    }
+
+    .game-meta-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .button-hint {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 8px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      opacity: 0.85;
+    }
+
+    .button-hint span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .key {
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.8);
+      padding: 2px 6px;
+      font-size: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    /* RIGHT PANEL – PORTFOLIO CONTENT */
+    .right-panel {
+      border-radius: var(--radius-lg);
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0.8));
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      padding: 16px 18px 18px;
+      box-shadow: 0 18px 50px rgba(15, 23, 42, 0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .screen-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+    }
+
+    .screen-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .screen-led {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 16px rgba(74, 222, 128, 0.9);
+    }
+
+    .screen-chip {
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      font-size: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .screen-body {
+      border-radius: 16px;
+      background: radial-gradient(circle at top, var(--accent-soft), rgba(15, 23, 42, 0.96));
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+      min-height: 230px;
+      max-height: 460px;     /* hauteur max de l'écran */
+      overflow-y: auto;      /* scroll interne si contenu trop grand */
+    }
+
+    .screen-body::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 0 0, rgba(34, 211, 238, 0.12), transparent 55%);
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
+    .section {
+      position: relative;
+      z-index: 1;
+      display: none;
+      animation: fadeInUp 0.2s ease-out;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .section-title {
+      font-family: "Press Start 2P", system-ui;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .section-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .section-content {
+      font-size: 13px;
+      line-height: 1.6;
+      color: #e5e7eb;
+      display: grid;
+      gap: 10px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .pill {
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .timeline {
+      display: grid;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .timeline-item {
+      padding: 7px 9px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px dashed rgba(148, 163, 184, 0.6);
+      font-size: 12px;
+    }
+
+    .timeline-title {
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .timeline-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .project-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .project-card {
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+    }
+
+    .project-title {
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .project-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .project-tag {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      color: var(--muted);
+    }
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 700px) {
+      .contact-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .contact-form label {
+      font-size: 12px;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .contact-form input,
+    .contact-form textarea {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.8);
+      background: rgba(15, 23, 42, 0.9);
+      padding: 8px 10px;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.18s ease-out, box-shadow 0.18s ease-out;
+      resize: vertical;
+      min-height: 38px;
+    }
+
+    .contact-form input:focus,
+    .contact-form textarea:focus {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.5);
+    }
+
+    .contact-form textarea {
+      min-height: 90px;
+    }
+
+    .btn-primary {
+      margin-top: 8px;
+      padding: 9px 12px;
+      border-radius: 999px;
+      border: none;
+      outline: none;
+      background: linear-gradient(135deg, #22d3ee, #22c55e);
+      color: #020617;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--shadow-glow);
+      transition: transform 0.16s ease-out, box-shadow 0.16s ease-out, filter 0.16s ease-out;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+      box-shadow: 0 22px 45px rgba(34, 197, 94, 0.45);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0px) scale(0.98);
+      box-shadow: 0 15px 32px rgba(15, 23, 42, 0.8);
+    }
+
+    .contact-info {
+      font-size: 12px;
+      color: var(--muted);
+      display: grid;
+      gap: 6px;
+    }
+
+    .contact-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.5);
+    }
+
+    .contact-label {
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .contact-value {
+      font-size: 12px;
+      color: #e5e7eb;
+      word-break: break-all;
+    }
+
+    .screen-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .footer-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .life-bar {
+      width: 90px;
+      height: 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.8);
+      padding: 1px;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .life-bar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22c55e, #facc15, #f97316);
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.8);
+    }
+
+    .footer-right {
+      font-family: "Press Start 2P", system-ui;
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    a {
+      color: var(--accent-2);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    /* PHOTO GRID FOR FFTM CONCERT – bigger images */
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 10px;
+    }
+
+    .photo-slot {
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.9);
+      background: rgba(15, 23, 42, 0.96);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      justify-content: flex-start;
+      align-items: center;
+      min-height: 220px;
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.9);
+      cursor: pointer; /* cliquable pour lightbox */
+    }
+
+    .photo-slot img {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 4px;
+      pointer-events: none; /* le clic se fait sur le container pour faciliter */
+    }
+
+    .photo-caption {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* LIGHTBOX (full-screen view) */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .lightbox.visible {
+      display: flex;
+    }
+
+    .lightbox-content {
+      position: relative;
+      max-width: 90vw;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lightbox-img {
+      max-width: 100%;
+      max-height: 80vh;
+      border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
+    }
+
+    .lightbox-caption {
+      color: #e5e7eb;
+      font-size: 13px;
+      text-align: center;
+      max-width: 70ch;
+    }
+
+    .lightbox-close,
+    .lightbox-prev,
+    .lightbox-next {
+      position: absolute;
+      border: none;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      color: #f9fafb;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7);
+    }
+
+    .lightbox-close {
+      top: -40px;
+      right: 0;
+      font-size: 14px;
+    }
+
+    .lightbox-prev {
+      left: -52px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .lightbox-next {
+      right: -52px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    @media (max-width: 600px) {
+      .lightbox-prev {
+        left: 4px;
+      }
+      .lightbox-next {
+        right: 4px;
+      }
+      .lightbox-close {
+        top: 8px;
+        right: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PAC-MAN BACKGROUND -->
+  <div class="pacman-bg">
+    <canvas id="pacman-canvas"></canvas>
+  </div>
+
+  <div class="crt"></div>
+
+  <main class="wrapper">
+    <!-- BIG PROFILE PHOTO (VISIBLE ON ALL SECTIONS) -->
+    <div class="profile-photo-card">
+      <!-- Remplace images/julien-profile.jpg par ta vraie photo -->
+      <img src="images/julien-profile.jpg" alt="Portrait of Julien Fourneau" />
+      <div class="profile-photo-name">Player 1 · Julien</div>
+      <div class="profile-photo-role">Strategic Communications</div>
+    </div>
+
+    <div class="content">
+      <!-- HEADER -->
+      <header class="header">
+        <div class="brand">
+          <div class="brand-logo">
+            <span>JF</span>
+          </div>
+          <div class="brand-text">
+            <div class="brand-title">Player 1 · Julien Fourneau</div>
+            <div class="brand-subtitle">Strategic Communications · Press Start</div>
+          </div>
+        </div>
+
+        <div class="status-bar">
+          <div class="status-pill">
+            <span class="status-dot"></span>
+            ONLINE
+          </div>
+          <span>LVL 1 PORTFOLIO</span>
+        </div>
+      </header>
+
+      <section class="layout">
+        <!-- LEFT PANEL : GAME MENU -->
+        <aside class="left-panel">
+          <div class="left-header">
+            <div class="left-header-title">
+              <span></span>
+              SELECT MISSION
+            </div>
+            <!-- 5 cards -->
+            <div class="left-header-page">01 / 05</div>
+          </div>
+
+          <div class="game-grid">
+            <article class="game-card active" data-section="bio">
+              <div class="game-top">
+                <div class="game-name">Story Mode</div>
+                <div class="game-tag">Biography</div>
+              </div>
+              <p class="game-desc">
+                Meet Player 1, his background, play style and what kind of quests he is looking for.
+              </p>
+              <div class="game-meta">
+                <div class="game-meta-left">
+                  <span class="meta-pill">Solo</span>
+                  <span class="meta-pill">Narrative</span>
+                </div>
+                <div class="game-meta-right">
+                  <span>XP</span>
+                  <span>72%</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="game-card" data-section="projects">
+              <div class="game-top">
+                <div class="game-name">Quest Log</div>
+                <div class="game-tag">Missions</div>
+              </div>
+              <p class="game-desc">
+                Browse completed missions, key bosses defeated and projects that shaped my profile.
+              </p>
+              <div class="game-meta">
+                <div class="game-meta-left">
+                  <span class="meta-pill">Multi</span>
+                  <span class="meta-pill">Field</span>
+                </div>
+                <div class="game-meta-right">
+                  <span>4/4</span>
+                  <span>Quests</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="game-card" data-section="skills">
+              <div class="game-top">
+                <div class="game-name">Skill Tree</div>
+                <div class="game-tag">Skills</div>
+              </div>
+              <p class="game-desc">
+                Strategic communication, project management, languages and certifications unlocked.
+              </p>
+              <div class="game-meta">
+                <div class="game-meta-left">
+                  <span class="meta-pill">RPG</span>
+                  <span class="meta-pill">Leveling</span>
+                </div>
+                <div class="game-meta-right">
+                  <span>LVL</span>
+                  <span>UP</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="game-card" data-section="photos">
+              <div class="game-top">
+                <div class="game-name">FFTM Live</div>
+                <div class="game-tag">Photo Gallery</div>
+              </div>
+              <p class="game-desc">
+                Discover the concert I performed for the FFTM: on stage, backstage and key highlights in pictures.
+              </p>
+              <div class="game-meta">
+                <div class="game-meta-left">
+                  <span class="meta-pill">Live</span>
+                  <span class="meta-pill">Visual</span>
+                </div>
+                <div class="game-meta-right">
+                  <span>+30</span>
+                  <span>Photos</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="game-card" data-section="contact">
+              <div class="game-top">
+                <div class="game-name">Co-op Mode</div>
+                <div class="game-tag">Contact</div>
+              </div>
+              <p class="game-desc">
+                Want to launch a new mission together? Reach out by e-mail, phone or your favourite platform.
+              </p>
+              <div class="game-meta">
+                <div class="game-meta-left">
+                  <span class="meta-pill">Co-op</span>
+                  <span class="meta-pill">Online</span>
+                </div>
+                <div class="game-meta-right">
+                  <span>Ping</span>
+                  <span>Low</span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="button-hint">
+            <span><span class="key">←</span><span class="key">→</span> NAVIGATE</span>
+            <span><span class="key">ENTER</span> START</span>
+          </div>
+        </aside>
+
+        <!-- RIGHT PANEL : CONTENT -->
+        <section class="right-panel">
+          <div class="screen-header">
+            <div class="screen-header-left">
+              <span class="screen-led"></span>
+              <span id="screen-label">Story Mode · Biography</span>
+            </div>
+            <div class="screen-chip">
+              SLOT 01
+              <span>MEM CARD OK</span>
+            </div>
+          </div>
+
+          <div class="screen-body">
+            <!-- SECTION BIO -->
+            <div id="section-bio" class="section active">
+              <h2 class="section-title">Biography</h2>
+              <p class="section-subtitle">
+                About Player 1: double-degree student in information & communication, with a focus on strategic communication and public affairs.
+              </p>
+              <div class="section-content">
+                <p>
+                  I’m <strong>Julien FOURNEAU</strong>, a double-degree student at <strong>Université Paris–Panthéon–Assas</strong> and <strong>ESSEC Business School</strong>, specializing in information and communication. I work at the crossroads of <strong>strategic communication</strong>, <strong>public affairs</strong> and <strong>project consulting</strong> for public and institutional stakeholders.
+                </p>
+                <p>
+                  Bilingual in <strong>French and English</strong>, with academic and professional experience across <strong>Asia, Europe and North America</strong> (stays in the United States, China, Morocco, Spain and France). I like turning complex institutional issues into clear narratives and impactful campaigns.
+                </p>
+                <p>
+                  Creative, rigorous and comfortable in teams, I enjoy designing communication solutions that actually have an impact. I’m currently <strong>looking for a 6-month internship in strategic communication / public affairs from January to June 2026</strong>.
+                </p>
+
+                <div class="timeline">
+                  <div class="timeline-item">
+                    <div class="timeline-title">Last save</div>
+                    <div class="timeline-meta">
+                      Paris, France · Double-degree student (Assas–ESSEC) · Actively looking for a 6-month internship (Jan–Jun 2026)
+                    </div>
+                  </div>
+                  <div class="timeline-item">
+                    <div class="timeline-title">Main quests (Education)</div>
+                    <div class="timeline-meta">
+                      • <strong>Double degree – Université Paris–Panthéon–Assas &amp; ESSEC Business School</strong><br />
+                      &nbsp;&nbsp;International track in management and social sciences · Sept 2022 – Jun 2026 · ESSEC ranked #2 French business school<br /><br />
+                      • <strong>Bachelor in Business Administration (BBA) – ESSEC Business School</strong><br /><br />
+                      • <strong>Master in Information and Communication – Strategic Communication &amp; Public Affairs</strong><br />
+                      &nbsp;&nbsp;Sept 2025 – Jun 2027 (in progress)<br /><br />
+                      • <strong>Academic exchange – Tsinghua University, Beijing (China)</strong><br />
+                      &nbsp;&nbsp;International exchange in communication and public affairs · Jan 2025 – Jun 2025<br />
+                      &nbsp;&nbsp;12th university worldwide (THE ranking), 16th (QS ranking)
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION PROJECTS / EXPERIENCE -->
+            <div id="section-projects" class="section">
+              <h2 class="section-title">Missions & Experience</h2>
+              <p class="section-subtitle">
+                A selection of missions that developed my strategic communication, public affairs and project management skills.
+              </p>
+              <div class="section-content">
+                <div class="project-grid">
+                  <div class="project-card">
+                    <div class="project-title">Operational Reservist – Republican Guard · NCO (2023 – present)</div>
+                    <p>
+                      Coordination and planning of complex operations involving several teams and partners. Development of crisis management abilities and communication with diverse audiences. Implementation of rigorous procedures and optimisation of operational processes, including institutional representation to the public and partners.
+                    </p>
+                    <div class="project-tags">
+                      <span class="project-tag">Crisis management</span>
+                      <span class="project-tag">Operations</span>
+                      <span class="project-tag">Public communication</span>
+                    </div>
+                  </div>
+
+                  <div class="project-card">
+                    <div class="project-title">Public Affairs Intern – National Gendarmerie (3 months – 2023)</div>
+                    <p>
+                      Strategic analysis of institutional relations issues and operational recommendations. Support for citizen reservists in their missions. Organisation and communication around institutional events and strategic projects. Drafting communication materials to highlight the actions of the reserve.
+                    </p>
+                    <div class="project-tags">
+                      <span class="project-tag">Public affairs</span>
+                      <span class="project-tag">Institutional relations</span>
+                      <span class="project-tag">Event communication</span>
+                    </div>
+                  </div>
+
+                  <div class="project-card">
+                    <div class="project-title">Tutor – PHARES Program (ESSEC) · Val-d’Oise (2022)</div>
+                    <p>
+                      Support to high school students with disabilities in their orientation. Coordination of collective projects and follow-up of participants’ progress. Development of innovative methods and materials to facilitate learning, in close collaboration with the programme teams to maximise social impact.
+                    </p>
+                    <div class="project-tags">
+                      <span class="project-tag">Educational inclusion</span>
+                      <span class="project-tag">Mentoring</span>
+                      <span class="project-tag">Project coordination</span>
+                    </div>
+                  </div>
+
+                  <div class="project-card">
+                    <div class="project-title">Co-director – Documentary on Bernard Manciet · Screening at Sciences Po (2024)</div>
+                    <p>
+                      Led the audiovisual project from concept to screening with a multidisciplinary team. Managed content, documentary research and explanatory materials. Designed the communication and distribution strategy to showcase literary heritage and develop cultural mediation skills.
+                    </p>
+                    <div class="project-tags">
+                      <span class="project-tag">Cultural mediation</span>
+                      <span class="project-tag">Audiovisual project</span>
+                      <span class="project-tag">Storytelling</span>
+                    </div>
+                  </div>
+                </div>
+                <p>
+                  Want the full quest log? <a href="#" target="_blank" rel="noopener noreferrer">Ask for my detailed CV by e-mail</a>.
+                </p>
+              </div>
+            </div>
+
+            <!-- SECTION SKILLS -->
+            <div id="section-skills" class="section">
+              <h2 class="section-title">Skills</h2>
+              <p class="section-subtitle">
+                Your talent tree: key skills, certifications, languages and what I bring to a team.
+              </p>
+              <div class="section-content">
+                <div>
+                  <strong>Key specialisations</strong>
+                  <div class="pill-row">
+                    <span class="pill">Strategic communication & storytelling</span>
+                    <span class="pill">Institutional & public affairs</span>
+                    <span class="pill">Project & stakeholder management</span>
+                    <span class="pill">Crisis communication</span>
+                    <span class="pill">Cultural mediation</span>
+                    <span class="pill">Educational inclusion</span>
+                  </div>
+                </div>
+
+                <div>
+                  <strong>Certifications & focus areas</strong>
+                  <div class="pill-row">
+                    <span class="pill">Operational Reserve – Republican Guard</span>
+                    <span class="pill">Educational inclusion & support for young people with disabilities</span>
+                    <span class="pill">Culture & mediation (documentary, literary heritage)</span>
+                    <span class="pill">Strong interest in institutional, diplomatic & civic issues</span>
+                    <span class="pill">Harvard Excel Certification</span>
+                  </div>
+                </div>
+
+                <div>
+                  <strong>Languages</strong>
+                  <div class="pill-row">
+                    <span class="pill">French – native</span>
+                    <span class="pill">English – bilingual</span>
+                    <span class="pill">Spanish – B2</span>
+                  </div>
+                </div>
+
+                <div>
+                  <strong>Soft skills</strong>
+                  <div class="pill-row">
+                    <span class="pill">Creativity</span>
+                    <span class="pill">Rigour</span>
+                    <span class="pill">Multicultural adaptability</span>
+                    <span class="pill">Teamwork</span>
+                    <span class="pill">Autonomy</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION PHOTOS / FFTM CONCERT -->
+            <div id="section-photos" class="section">
+              <h2 class="section-title">FFTM Live · Photo Gallery</h2>
+              <p class="section-subtitle">
+                A glimpse of the concert performed for the FFTM: stage energy, audience moments and behind-the-scenes snapshots.
+              </p>
+              <div class="section-content">
+                <p>
+                  This section highlights a concert I performed for the <strong>FFTM</strong>.  
+                  Below are different spaces where you can showcase the atmosphere of the event:
+                  on stage, the audience, rehearsals, key speakers, and details that tell the story of the concert.
+                </p>
+
+                <!-- Mets tes photos dans un dossier "images" à côté de index.html
+                     puis adapte les noms de fichiers ci-dessous. -->
+
+                <div class="photo-grid">
+                  <div class="photo-slot" data-index="0">
+                    <img src="images/fftm-vue-generale.jpg" alt="FFTM concert – full stage view" />
+                    <div class="photo-caption">Full stage · Overall shot of the concert</div>
+                  </div>
+
+                  <div class="photo-slot" data-index="1">
+                    <img src="images/fftm-view-julien.jpg" alt="FFTM concert – close-up performance" />
+                    <div class="photo-caption">Close-up · Performance moment</div>
+                  </div>
+
+                  <div class="photo-slot" data-index="2">
+                    <img src="images/fftm-audience.jpg" alt="FFTM concert – audience" />
+                    <div class="photo-caption">Audience · Public reaction and atmosphere</div>
+                  </div>
+
+                  <div class="photo-slot" data-index="3">
+                    <img src="images/fftm-repetition-dreux.jpg" alt="FFTM concert – backstage" />
+                    <div class="photo-caption">Backstage · Preparation and rehearsals</div>
+                  </div>
+
+                  <div class="photo-slot" data-index="4">
+                    <img src="images/fftm-speakers.jpg" alt="FFTM concert – FFTM visual identity" />
+                    <div class="photo-caption">FFTM · Visual identity, signage or partners</div>
+                  </div>
+
+                  <div class="photo-slot" data-index="5">
+                    <img src="images/fftm-instrument.jpg" alt="FFTM concert – instruments and details" />
+                    <div class="photo-caption">Details · Instruments, lighting, close shots</div>
+                  </div>
+
+                  <div class="photo-slot" data-index="6">
+                    <img src="images/fftm-photo-groupe.jpg" alt="FFTM concert – group photo" />
+                    <div class="photo-caption">Group photo · Artists and team</div>
+                  </div>
+
+                  <div class="photo-slot" data-index="7">
+                    <img src="images/fftm-portrait.jpg" alt="FFTM concert – portrait" />
+                    <div class="photo-caption">Portrait · On stage or backstage</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION CONTACT -->
+            <div id="section-contact" class="section">
+              <h2 class="section-title">Contact</h2>
+              <p class="section-subtitle">
+                Co-op mode activated. Use this (visual) form or contact me directly to launch a new mission.
+              </p>
+              <div class="section-content contact-grid">
+                <form class="contact-form" onsubmit="event.preventDefault(); alert('This form is decorative. Plug in your own backend or a form service to make it work.');">
+                  <div>
+                    <label for="name">Your name / alias</label>
+                    <input id="name" type="text" placeholder="How should I call you?" />
+                  </div>
+                  <div>
+                    <label for="email">E-mail</label>
+                    <input id="email" type="email" placeholder="your.email@example.com" />
+                  </div>
+                  <div>
+                    <label for="message">Message</label>
+                    <textarea id="message" placeholder="Tell me more about your project or mission."></textarea>
+                  </div>
+                  <button type="submit" class="btn-primary">
+                    Send request
+                    <span>▶</span>
+                  </button>
+                </form>
+
+                <div class="contact-info">
+                  <div class="contact-line">
+                    <div>
+                      <div class="contact-label">E-mail</div>
+                      <div class="contact-value">
+                        <a href="mailto:julien.fourneau@essec.edu">julien.fourneau@essec.edu</a>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="contact-line">
+                    <div>
+                      <div class="contact-label">Phone</div>
+                      <div class="contact-value">
+                        <a href="tel:+33769477970">+33 7 69 47 79 70</a>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="contact-line">
+                    <div>
+                      <div class="contact-label">Location</div>
+                      <div class="contact-value">
+                        Paris, France
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="contact-line">
+                    <div>
+                      <div class="contact-label">Status</div>
+                      <div class="contact-value">
+                        Looking for a 6-month internship in strategic communication / public affairs (Jan–Jun 2026)
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="contact-line">
+                    <div>
+                      <div class="contact-label">Other</div>
+                      <div class="contact-value">
+                        https://www.linkedin.com/in/julien-fourneau-8b6bb11a1/
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="screen-footer">
+            <div class="footer-left">
+              <span>PLAYER 1 · READY</span>
+              <div class="life-bar">
+                <div class="life-bar-inner"></div>
+              </div>
+            </div>
+            <div class="footer-right">
+              PRESS ENTER TO START
+            </div>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <!-- LIGHTBOX OVERLAY (for FFTM photos) -->
+  <div class="lightbox" id="lightbox">
+    <div class="lightbox-content">
+      <button class="lightbox-close" id="lightbox-close" aria-label="Close">✕</button>
+      <button class="lightbox-prev" id="lightbox-prev" aria-label="Previous">◀</button>
+      <img class="lightbox-img" id="lightbox-img" src="" alt="" />
+      <button class="lightbox-next" id="lightbox-next" aria-label="Next">▶</button>
+      <div class="lightbox-caption" id="lightbox-caption"></div>
+    </div>
+  </div>
+
+  <!-- PORTFOLIO NAVIGATION + DRAG + LIGHTBOX SCRIPT -->
+  <script>
+    // ===== Navigation entre les sections =====
+    const cards = document.querySelectorAll(".game-card");
+    const sections = {
+      bio: document.getElementById("section-bio"),
+      projects: document.getElementById("section-projects"),
+      skills: document.getElementById("section-skills"),
+      photos: document.getElementById("section-photos"),
+      contact: document.getElementById("section-contact")
+    };
+
+    const screenLabel = document.getElementById("screen-label");
+
+    function setActiveSection(sectionKey) {
+      cards.forEach(card => {
+        card.classList.toggle("active", card.dataset.section === sectionKey);
+      });
+
+      Object.entries(sections).forEach(([key, el]) => {
+        el.classList.toggle("active", key === sectionKey);
+      });
+
+      switch (sectionKey) {
+        case "bio":
+          screenLabel.textContent = "Story Mode · Biography";
+          break;
+        case "projects":
+          screenLabel.textContent = "Quest Log · Missions";
+          break;
+        case "skills":
+          screenLabel.textContent = "Skill Tree · Skills";
+          break;
+        case "photos":
+          screenLabel.textContent = "FFTM Live · Photo Gallery";
+          break;
+        case "contact":
+          screenLabel.textContent = "Co-op Mode · Contact";
+          break;
+      }
+    }
+
+    cards.forEach(card => {
+      card.addEventListener("click", () => {
+        const sectionKey = card.dataset.section;
+        setActiveSection(sectionKey);
+      });
+    });
+
+    let currentIndex = 0;
+    const cardsArray = Array.from(cards);
+
+    function updateFromIndex() {
+      const sectionKey = cardsArray[currentIndex].dataset.section;
+      setActiveSection(sectionKey);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") {
+        currentIndex = (currentIndex + 1) % cardsArray.length;
+        updateFromIndex();
+      } else if (e.key === "ArrowLeft") {
+        currentIndex = (currentIndex - 1 + cardsArray.length) % cardsArray.length;
+        updateFromIndex();
+      } else if (e.key === "Enter") {
+        updateFromIndex();
+      }
+    });
+
+    // ===== Drag & drop de la carte photo =====
+    (function () {
+      const profileCard = document.querySelector(".profile-photo-card");
+      const wrapper = document.querySelector(".wrapper");
+      let isDragging = false;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      profileCard.addEventListener("mousedown", (e) => {
+        isDragging = true;
+        profileCard.classList.add("dragging");
+
+        const rect = profileCard.getBoundingClientRect();
+        const wrapperRect = wrapper.getBoundingClientRect();
+
+        offsetX = e.clientX - rect.left;
+        offsetY = e.clientY - rect.top;
+
+        // bascule en position absolue avec left/top pour le drag
+        profileCard.style.right = "auto";
+        profileCard.style.left = (rect.left - wrapperRect.left) + "px";
+        profileCard.style.top = (rect.top - wrapperRect.top) + "px";
+
+        e.preventDefault();
+      });
+
+      document.addEventListener("mousemove", (e) => {
+        if (!isDragging) return;
+
+        const wrapperRect = wrapper.getBoundingClientRect();
+        const cardRect = profileCard.getBoundingClientRect();
+
+        let x = e.clientX - wrapperRect.left - offsetX;
+        let y = e.clientY - wrapperRect.top - offsetY;
+
+        // on garde la carte dans les bords du wrapper
+        const maxX = wrapperRect.width - cardRect.width;
+        const maxY = wrapperRect.height - cardRect.height;
+
+        x = Math.max(0, Math.min(x, maxX));
+        y = Math.max(0, Math.min(y, maxY));
+
+        profileCard.style.left = x + "px";
+        profileCard.style.top = y + "px";
+      });
+
+      document.addEventListener("mouseup", () => {
+        if (!isDragging) return;
+        isDragging = false;
+        profileCard.classList.remove("dragging");
+      });
+    })();
+
+    // ===== Lightbox pour les photos FFTM =====
+    (function () {
+      const photoSlots = Array.from(document.querySelectorAll("#section-photos .photo-slot"));
+      const lightbox = document.getElementById("lightbox");
+      const lightboxImg = document.getElementById("lightbox-img");
+      const lightboxCaption = document.getElementById("lightbox-caption");
+      const btnClose = document.getElementById("lightbox-close");
+      const btnPrev = document.getElementById("lightbox-prev");
+      const btnNext = document.getElementById("lightbox-next");
+
+      let currentPhotoIndex = 0;
+
+      function openLightbox(index) {
+        currentPhotoIndex = index;
+        const slot = photoSlots[currentPhotoIndex];
+        const img = slot.querySelector("img");
+        const captionEl = slot.querySelector(".photo-caption");
+
+        lightboxImg.src = img.src;
+        lightboxImg.alt = img.alt || "";
+        lightboxCaption.textContent = captionEl ? captionEl.textContent : "";
+        lightbox.classList.add("visible");
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove("visible");
+      }
+
+      function showNext(delta) {
+        currentPhotoIndex = (currentPhotoIndex + delta + photoSlots.length) % photoSlots.length;
+        openLightbox(currentPhotoIndex);
+      }
+
+      photoSlots.forEach((slot, index) => {
+        slot.addEventListener("click", () => {
+          openLightbox(index);
+        });
+      });
+
+      btnClose.addEventListener("click", closeLightbox);
+      btnPrev.addEventListener("click", () => showNext(-1));
+      btnNext.addEventListener("click", () => showNext(1));
+
+      // Fermer en cliquant en dehors du contenu
+      lightbox.addEventListener("click", (e) => {
+        if (e.target === lightbox) {
+          closeLightbox();
+        }
+      });
+
+      // Navigation clavier dans la lightbox
+      document.addEventListener("keydown", (e) => {
+        if (!lightbox.classList.contains("visible")) return;
+
+        if (e.key === "Escape") {
+          closeLightbox();
+        } else if (e.key === "ArrowRight") {
+          showNext(1);
+        } else if (e.key === "ArrowLeft") {
+          showNext(-1);
+        }
+      });
+    })();
+  </script>
+
+  <!-- PAC-MAN BACKGROUND ANIMATION -->
+  <script>
+    (function () {
+      const canvas = document.getElementById("pacman-canvas");
+      const ctx = canvas.getContext("2d");
+
+      const WIDTH = 320;
+      const HEIGHT = 180;
+      canvas.width = WIDTH;
+      canvas.height = HEIGHT;
+
+      const pathY = HEIGHT / 2;
+
+      let pacX = -20;
+      const pacSpeed = 0.8;
+
+      const dots = [];
+      for (let x = 20; x < WIDTH - 20; x += 16) {
+        dots.push({ x, y: pathY, eaten: false });
+      }
+
+      const ghosts = [
+        { x: 60, y: 50, offset: 0 },
+        { x: 200, y: 80, offset: 40 },
+        { x: 140, y: 30, offset: 80 },
+      ];
+
+      function drawBackground() {
+        ctx.fillStyle = "#000010";
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+        for (let i = 0; i < 40; i++) {
+          ctx.fillStyle = i % 2 === 0 ? "#1f2937" : "#0f172a";
+          ctx.fillRect((i * 17) % WIDTH, (i * 31) % HEIGHT, 1, 1);
+        }
+
+        ctx.strokeStyle = "#1d4ed8";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(10, pathY);
+        ctx.lineTo(WIDTH - 10, pathY);
+        ctx.stroke();
+      }
+
+      function drawPacman() {
+        const radius = 8;
+        const openAmount = (Math.sin(Date.now() / 120) + 1) / 4 + 0.15;
+        const direction = 0;
+
+        const angleStart = (0 + openAmount) * Math.PI;
+        const angleEnd = (2 - openAmount) * Math.PI;
+
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.moveTo(pacX, pathY);
+        ctx.arc(pacX, pathY, radius, angleStart + direction, angleEnd + direction);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(pacX - 2, pathY - 6, 2, 2);
+      }
+
+      function drawDots() {
+        ctx.fillStyle = "#ffffff";
+        dots.forEach(dot => {
+          if (!dot.eaten) {
+            ctx.fillRect(dot.x - 1, dot.y - 1, 2, 2);
+          }
+        });
+      }
+
+      function drawGhost(x, y, color) {
+        ctx.fillStyle = color;
+
+        ctx.fillRect(x - 6, y - 8, 12, 8);
+        ctx.fillRect(x - 8, y - 6, 16, 6);
+
+        ctx.fillRect(x - 8, y, 16, 4);
+        ctx.clearRect(x - 8, y + 3, 3, 2);
+        ctx.clearRect(x - 1, y + 3, 3, 2);
+        ctx.clearRect(x + 5, y + 3, 3, 2);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x - 4, y - 5, 3, 3);
+        ctx.fillRect(x + 1, y - 5, 3, 3);
+        ctx.fillStyle = "#020617";
+        ctx.fillRect(x - 3, y - 4, 1, 1);
+        ctx.fillRect(x + 2, y - 4, 1, 1);
+      }
+
+      function drawGhosts(time) {
+        const colours = ["#ef4444", "#22d3ee", "#a855f7"];
+        ghosts.forEach((g, idx) => {
+          const bob = Math.sin((time / 600) + g.offset) * 3;
+          const fx = g.x + Math.sin((time / 1500) + g.offset) * 10;
+          const fy = g.y + bob;
+          drawGhost(fx, fy, colours[idx % colours.length]);
+        });
+      }
+
+      function updatePacman() {
+        pacX += pacSpeed;
+        if (pacX > WIDTH + 20) {
+          pacX = -20;
+          dots.forEach(dot => dot.eaten = false);
+        }
+
+        dots.forEach(dot => {
+          if (!dot.eaten && Math.abs(dot.x - pacX) < 6) {
+            dot.eaten = true;
+          }
+        });
+      }
+
+      function loop(timestamp) {
+        drawBackground();
+        drawGhosts(timestamp);
+        drawDots();
+        drawPacman();
+        updatePacman();
+        requestAnimationFrame(loop);
+      }
+
+      loop(0);
+    })();
+  </script>
+</body>
+</html>
